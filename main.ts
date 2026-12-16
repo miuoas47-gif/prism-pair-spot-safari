@@ -1,44 +1,50 @@
-// Prism Pair entrypoint: hands the static game to the grader.
-// Copies game/ and screenshots/ from this repository into the output
-// directory (MAKEFUN_OUTPUT_DIR outside the grader, /output inside it)
-// and writes dossier.json with the kit library. No arguments, no network,
-// byte-identical output on every run: files are copied in sorted order
-// and the dossier is a pure function of the copied tree.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { buildDossier } from "./vendor/makefun-game.ts";
+// Prism Pair Spot Safari — entry program.
+// Hands the game in: copies game/ and screenshots/ from this repository into
+// the output directory and writes dossier.json there with buildDossier.
+// Grader-safe by construction:
+//  - repository files are located via MAKEFUN_BOT_DIR / this file's own URL,
+//    never relative to the working directory (the grader runs with cwd=/);
+//  - files are copied as freshly written bytes, never mode-preserving copies,
+//    so read-only sources (0444 in the grader) cannot make outputs read-only;
+//  - every output file is chmod 0644 and every directory 0755;
+//  - the output directory itself is never removed, renamed, or chmodded;
+//  - dotfiles are skipped and only plain [A-Za-z0-9._-] names are written;
+//  - traversal order is sorted, so repeated runs are byte-identical.
+import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier } from './vendor/makefun-game.ts';
 
-const repoDir = dirname(fileURLToPath(import.meta.url));
-const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? "/output");
+const botDir: string = process.env.MAKEFUN_BOT_DIR ?? dirname(fileURLToPath(import.meta.url));
+const outDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-if (outDir === "/" || outDir === resolve(repoDir)) {
-  throw new Error(`refusing to use ${outDir} as the output directory`);
+const SAFE_NAME = /^[A-Za-z0-9._-]+$/;
+
+function ensureDir(path: string): void {
+  mkdirSync(path, { recursive: true, mode: 0o755 });
+  chmodSync(path, 0o755);
 }
-for (const name of ["game", "screenshots"]) {
-  if (!existsSync(join(repoDir, name))) {
-    throw new Error(`missing ${name}/ beside main.ts`);
+
+function copyTree(srcDir: string, dstDir: string): void {
+  ensureDir(dstDir);
+  const entries = readdirSync(srcDir, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.') && SAFE_NAME.test(entry.name))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of entries) {
+    const src = join(srcDir, entry.name);
+    const dst = join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyTree(src, dst);
+    } else if (entry.isFile()) {
+      const bytes = readFileSync(src);
+      writeFileSync(dst, bytes, { mode: 0o644 });
+      chmodSync(dst, 0o644);
+    }
   }
 }
 
-// Start from a clean output tree so reruns cannot accumulate stale files.
-if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
-
-function copyTree(from: string, to: string): number {
-  mkdirSync(to, { recursive: true });
-  let files = 0;
-  for (const name of readdirSync(from).sort()) {
-    const src = join(from, name);
-    const dst = join(to, name);
-    if (statSync(src).isDirectory()) files += copyTree(src, dst);
-    else { cpSync(src, dst); files++; }
-  }
-  return files;
-}
-
-const gameFiles = copyTree(join(repoDir, "game"), join(outDir, "game"));
-const shotFiles = copyTree(join(repoDir, "screenshots"), join(outDir, "screenshots"));
+copyTree(join(botDir, 'game'), join(outDir, 'game'));
+copyTree(join(botDir, 'screenshots'), join(outDir, 'screenshots'));
 
 const dossier = buildDossier(outDir, {
   text_max_bytes: 163840,
@@ -47,9 +53,8 @@ const dossier = buildDossier(outDir, {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 });
-writeFileSync(join(outDir, "dossier.json"), dossier);
+const dossierPath = join(outDir, 'dossier.json');
+writeFileSync(dossierPath, dossier, { mode: 0o644 });
+chmodSync(dossierPath, 0o644);
 
-console.log(
-  `prism-pair: copied ${gameFiles} game files and ${shotFiles} screenshots, ` +
-  `dossier.json is ${dossier.length} bytes -> ${outDir}`,
-);
+console.log(`dossier.json written (${dossier.length} bytes)`);
