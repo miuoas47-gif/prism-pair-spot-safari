@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism Pair — Spot the Sneaky Differences</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span></div>
+      <div>
+        <h1>PRISM PAIR</h1>
+        <p id="sceneName">Spot the sneaky differences</p>
+      </div>
+    </div>
+    <div class="pill big" id="leftPill"><strong id="leftCount">12</strong><small>LEFT TO FIND</small></div>
+    <div class="pill"><strong id="foundCount">0 / 12</strong><small>FOUND</small></div>
+    <div class="pill timerPill">
+      <strong id="timerText">2:30</strong><small>TIME</small>
+      <div id="timerBarWrap"><div id="timerBar"></div></div>
+    </div>
+    <div class="pill"><strong id="scoreText">0</strong><small>SCORE</small></div>
+    <div class="pill streakPill"><strong id="streakText">×1</strong><small>STREAK</small></div>
+    <div class="hudBtns">
+      <button id="hintBtn" type="button">💡 Hint <span id="hintCount">3</span></button>
+      <button id="pauseBtn" type="button">❚❚ Pause</button>
+      <button id="restartBtn" type="button">↻ Restart</button>
+      <button id="menuBtn" type="button">☰ Scenes</button>
+    </div>
+  </header>
+
+  <div id="dots" aria-label="Progress"></div>
+
+  <main id="stage">
+    <section class="panelWrap">
+      <div class="panelLabel originalLabel">◉ ORIGINAL</div>
+      <canvas id="canvasA" width="600" height="450"></canvas>
+    </section>
+    <div id="versus" aria-hidden="true">≠</div>
+    <section class="panelWrap">
+      <div class="panelLabel alteredLabel">◎ ALTERED — click the changes!</div>
+      <canvas id="canvasB" width="600" height="450"></canvas>
+    </section>
+  </main>
+
+  <footer id="footbar">
+    <span id="message">Compare both pictures. Click a difference on either panel.</span>
+    <span class="keys">Keys: <b>←↑↓→</b> move reticle · <b>Enter</b> guess · <b>H</b> hint · <b>P</b> pause · <b>R</b> restart · <b>1–4</b> scene</span>
+  </footer>
+
+  <div id="overlay">
+    <div id="overlayCard">
+      <div class="coverBadge">A SPOT-THE-DIFFERENCE SAFARI</div>
+      <h2 id="overlayTitle">Prism Pair</h2>
+      <p id="overlayText">Four hand-painted scenes. Every pair hides 11–12 sneaky changes:
+      a vanished cat, a swapped sign, a moved lantern, a recolored umbrella…
+      Find them all before the clock runs out.</p>
+      <div id="sceneCards"></div>
+      <div id="difficultyRow" role="group" aria-label="Difficulty">
+        <button type="button" data-diff="relaxed">🌿 Relaxed<small>more time · 5 hints</small></button>
+        <button type="button" data-diff="classic" class="sel">⭐ Classic<small>balanced · 3 hints</small></button>
+        <button type="button" data-diff="expert">🔥 Expert<small>fast clock · 2 hints</small></button>
+      </div>
+      <button id="playBtn" type="button">▶ &nbsp;Start hunting</button>
+      <p class="tiny">Wrong clicks cost 5 seconds and 50 points. Hints cost 150 points.
+      Chain finds quickly to raise your streak multiplier.</p>
+    </div>
+  </div>
+  <canvas id="confetti" width="1280" height="720"></canvas>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
